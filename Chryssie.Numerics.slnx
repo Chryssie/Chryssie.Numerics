@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Chryssie.Numerics.Int128/Chryssie.Numerics.Int128.csproj" />
+    <Project Path="src/Chryssie.Numerics/Chryssie.Numerics.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Chryssie.Numerics.Tests/Chryssie.Numerics.Tests.csproj" />
+  </Folder>
+</Solution>

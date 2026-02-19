@@ -1,0 +1,43 @@
+<Project>
+  <ItemDefinitionGroup>
+    <RuntimeFeature>
+      <ConstantName></ConstantName>
+    </RuntimeFeature>
+  </ItemDefinitionGroup>
+
+  <!--<PropertyGroup>
+    <IsBigEndian Condition="'$(Platform)' == 's390x'">true</IsBigEndian>
+    <Is64Bit Condition="'$(Platform)' == 'arm64' or '$(Platform)' == 'x64' or '$(Platform)' == 's390x' or '$(Platform)' == 'loongarch64' or '$(Platform)' == 'ppc64le' or '$(Platform)' == 'riscv64'">true</Is64Bit>
+    <IsAnyCpu Condition="'$(Platform)' == 'AnyCpu' OR '$(Platform)' == 'AnyCpu32BitPreferred'">true</IsAnyCpu>
+    <Is32Bit Condition="'$(Is64Bit)' != 'true' AND '$(IsAnyCpu)' != 'true'">true</Is32Bit>
+
+    <IsBigEndian Condition="'$(IsBigEndian)' != 'true'">false</IsBigEndian>
+  </PropertyGroup>
+  <PropertyGroup>
+    <DefineConstants Condition="'$(IsBigEndian)' == 'true'">$(DefineConstants);BIGENDIAN</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup>
+    <DefineConstants Condition="'$(Is32Bit)' == 'true'">$(DefineConstants);TARGET_32BIT</DefineConstants>
+    <DefineConstants Condition="'$(Is64Bit)' == 'true'">$(DefineConstants);TARGET_64BIT</DefineConstants>
+    <DefineConstants Condition="'$(IsAnyCpu)' == 'true'">$(DefineConstants);TARGET_ANY_CPU</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <DefineConstant Include="TARGET_32BIT" Condition="'$(Is32Bit)' == 'true'"/>
+    <DefineConstant Include="TARGET_64BIT" Condition="'$(Is64Bit)' == 'true'"/>
+    <DefineConstant Include="TARGET_ANY_CPU" Condition="'$(IsAnyCpu)' == 'true'"/>
+    <DefineConstant Include="BIGENDIAN" Condition="'$(IsBigEndian)' == 'true'"/>
+  </ItemGroup>-->
+  
+  <ItemGroup>
+    <RuntimeFeature Include="ByRefFields" ConstantName="BYREF_FIELDS" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))" />
+    <RuntimeFeature Include="ByRefLikeGenerics" ConstantName="BYREFLIKE_GENERICS" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net9.0'))" />
+    <RuntimeFeature Include="CovariantReturnsOfClasses" ConstantName="COVARIANT_RETURNS_OF_CLASSES" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netcoreapp3.0')) OR $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netstandard2.1'))" />
+    <RuntimeFeature Include="DefaultImplementationsOfInterfaces" ConstantName="DEFAULT_IMPLEMENTATIONS_OF_INTERFACES" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netcoreapp3.0')) OR $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netstandard2.1'))" />
+    <RuntimeFeature Include="NumericIntPtr" ConstantName="NUMERIC_INTPTR" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))" />
+    <RuntimeFeature Include="PortablePdb" ConstantName="PORTABLE_PDB" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netcoreapp2.1')) OR $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net471')) OR $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netstandard2.1'))" />
+    <RuntimeFeature Include="UnmanagedSignatureCallingConvention" ConstantName="UNMANAGED_SIGNATURE_CALLING_CONVENTION" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net5.0'))" />
+    <RuntimeFeature Include="VirtualStaticsInInterfaces" ConstantName="VIRTUAL_STATICS_IN_INTERFACES" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))" />
+  </ItemGroup>
+
+</Project>

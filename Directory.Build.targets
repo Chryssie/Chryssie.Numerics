@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup>
+    <DefineConstant Include="@(RuntimeFeature->'RUNTIME_FEATURE_%(ConstantName)')" />
+  </ItemGroup>
+  
+  <PropertyGroup>
+    <DefineConstants>;@(DefineConstant)</DefineConstants>
+  </PropertyGroup>
+</Project>
