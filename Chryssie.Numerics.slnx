@@ -6,6 +6,7 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
     <File Path="LICENSE.txt" />
     <File Path="Readme.md" />
     <File Path="THIRD-PARTY-NOTICES.txt" />
@@ -13,6 +14,8 @@
   <Folder Name="/src/">
     <Project Path="src/Chryssie.Numerics.Int128/Chryssie.Numerics.Int128.csproj" />
     <Project Path="src/Chryssie.Numerics/Chryssie.Numerics.csproj" />
+    <Project Path="src/Chryssie.Runtime.CompilerServices.UnsafeExtensions.CSharp/Chryssie.Runtime.CompilerServices.UnsafeExtensions.CSharp.csproj" Id="8601cc47-06f6-4afe-bb9f-6143f2f94a17" />
+    <Project Path="src/Chryssie.Runtime.CompilerServices.UnsafeExtensions/Chryssie.Runtime.CompilerServices.UnsafeExtensions.ilproj" Type="C#" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Chryssie.Numerics.Tests/Chryssie.Numerics.Tests.csproj" />

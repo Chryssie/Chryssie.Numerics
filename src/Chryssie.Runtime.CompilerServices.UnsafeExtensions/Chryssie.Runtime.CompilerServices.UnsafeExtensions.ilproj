@@ -1,0 +1,146 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.IL">
+
+  <!--<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.IL"/>-->
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;netstandard2.1;net462;netcoreapp3.0;netcoreapp3.1;net5.0;net6.0;net7.0;net8.0;net9.0;net10.0</TargetFrameworks>
+
+    <TargetFramework_Identifier Condition="'$(TargetFramework)' != ''">$([MSBuild]::GetTargetFrameworkIdentifier('$(TargetFramework)'))</TargetFramework_Identifier>
+    <TargetFramework_Version Condition="'$(TargetFramework)' != ''">$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)'))</TargetFramework_Version>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <CustomAfterMicrosoftCommonTargets>$(MSBuildThisFileDirectory)After.Microsoft.Common.targets</CustomAfterMicrosoftCommonTargets>
+  </PropertyGroup>
+
+  <Target Name="ResolveIlAssemblyReferences" DependsOnTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <IlReferencePath Include="'@()'">
+        
+      </IlReferencePath>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <!--<IncludedReferences Condition="'$()">
+      
+    </IncludedReferences>-->
+    <TargetFrameworkInfo Include="@(SupportedTargetFramework)">
+      <TargetFrameworkIdentifier>$([MSBuild]::GetTargetFrameworkIdentifier('%(Alias)'))</TargetFrameworkIdentifier>
+      <TargetFrameworkVersion>$([MSBuild]::GetTargetFrameworkVersion('%(Alias)'))</TargetFrameworkVersion>
+    </TargetFrameworkInfo>
+    <!--<TargetFramework Include="netstandard2.0">
+      <CoreAssembly>netstandard</CoreAssembly>
+      <CoreAssemblyPublicKeyToken>CC 7B 13 FF CD 2D DD 51</CoreAssemblyPublicKeyToken>
+    </TargetFramework>
+    <TargetFramework Include="netstandard2.1">
+      <CoreAssembly>netstandard</CoreAssembly>
+      <CoreAssemblyPublicKeyToken>CC 7B 13 FF CD 2D DD 51</CoreAssemblyPublicKeyToken>
+    </TargetFramework>
+    <TargetFramework Include="net462">
+
+    </TargetFramework>
+    <TargetFramework Include="netcoreapp3.0">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>
+    <TargetFramework Include="netcoreapp3.1">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>
+    <TargetFramework Include="net5.0">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>
+    <TargetFramework Include="net6.0">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>
+    <TargetFramework Include="net7.0">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>
+    <TargetFramework Include="net8.0">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>
+    <TargetFramework Include="net9.0">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>
+    <TargetFramework Include="net10.0">
+      <CoreAssembly>System.Runtime</CoreAssembly>
+    </TargetFramework>-->
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="ILProj.il" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <CoreAssembly>netstandard</CoreAssembly>
+    <CoreAssembly Condition="'$(TargetFramework_Identifier)' == '.NETCoreApp'">System.Runtime</CoreAssembly>
+    <CoreAssembly Condition="'$(TargetFramework_Identifier)' == '.NETFramework'">mscorlib</CoreAssembly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <GenerateReference Include="$(CoreAssembly)" />
+  </ItemGroup>
+  
+  <ItemGroup Condition="'$(TargetFramework_Identifier)' == '.NETCoreApp'">
+    <GenerateReference Include="System.Runtime.Extensions" Condition="$([MSBuild]::VersionLessThan('$(TargetFramework_Version)', '5.0.0.0'))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    
+  </ItemGroup>
+
+  <!--<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.IL"/>-->
+
+  <Target Name="ResolveILReferences" DependsOnTargets="ResolveAssemblyReferences">
+    <ParseAssemblyNames AssemblyNames="@(ReferencePath->'%(FusionName)')">
+      <Output TaskParameter="ParsedAssemblyNames" ItemName="ParsedReferencePathFusionName" />
+    </ParseAssemblyNames>
+    <ItemGroup>
+      <GenerateILReference Include="@(ParsedReferencePathFusionName->'%(Name)')" />
+      <_RemoveGenerateILReference Include="@(GenerateILReference)" />
+      <_RemoveGenerateILReference Remove="@(GenerateReference)" />
+      <GenerateILReference Remove="@(_RemoveGenerateILReference)" />
+      <GenerateILReference Update="@(GenerateILReference)">
+        <OutputPath>%(Name).h</OutputPath>
+      </GenerateILReference>
+  </ItemGroup>
+  </Target>
+
+  <Target Name="GenerateILReferences" DependsOnTargets="ResolveILReferences" AfterTargets="ResolveReferences">
+    <ILAssemblyReference Assemblies="@(GenerateILReference)">
+      <Output TaskParameter="GeneratedCodeItems" ItemName="GeneratedILReference" />
+    </ILAssemblyReference>
+
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)include\%(GeneratedILReference.OutputPath)" Lines="%(GeneratedILReference.Code)" Overwrite="true" />
+  </Target>
+
+  <Target Name="GenerateCoreAssembly" DependsOnTargets="GenerateILReferences" BeforeTargets="CoreCompile">
+    <GenerateIncludes Targets="@(GenerateILReference->'%(OutputPath)')">
+      <Output TaskParameter="OutputCode" PropertyName="CoreAssemblyIncludes" />
+    </GenerateIncludes>
+    <GenerateILAssemblyDefinition AssemblyName="$(AssemblyName)" Version="$(Version)">
+      <Output TaskParameter="OutputCode" PropertyName="CoreAssemblyDefinition" />
+    </GenerateILAssemblyDefinition>
+
+    <PropertyGroup>
+      <DefineCoreAssembly>#define CORE_ASSEMBLY "$(CoreAssembly)"</DefineCoreAssembly>
+      <!--<CoreAssemblyDefinition>
+#define CORE_ASSEMBLY "$(CoreAssembly)"
+
+$(CoreAssemblyIncludes)
+
+$(CoreAssemblyDefinition)
+      </CoreAssemblyDefinition>-->
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)include\coreassembly.h" Lines="$(DefineCoreAssembly);@(GeneratedILReference->'%(Code)');$(CoreAssemblyDefinition)" Overwrite="true" />
+    <!--<WriteLinesToFile File="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)include\coreassembly.h" Lines="$(CoreAssemblyDefinition)" Overwrite="true" />-->
+  </Target>
+
+  <Target Name="AddIncludeFlags" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <IlasmFlags>$(IlasmFlags) -INCLUDE="$(IntermediateOutputPath)include"</IlasmFlags>
+    </PropertyGroup>
+  </Target>
+
+
+</Project>

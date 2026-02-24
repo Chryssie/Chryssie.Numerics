@@ -46,4 +46,451 @@
     <DefineConstant Include="SUPPORTS_GENERIC_MATH" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))" />
   </ItemGroup>
 
+  <ItemGroup>
+    
+  </ItemGroup>
+
+  <UsingTask TaskName="ParseAssemblyNames" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <AssemblyNames ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ParsedAssemblyNames ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Reflection" />
+      <Using Namespace="Microsoft.Build.Framework" />
+      <Using Namespace="System.Globalization" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        var assemblyNames = AssemblyNames;
+        if (assemblyNames != null)
+        {
+          var parsedAssemblyNames = new Microsoft.Build.Framework.ITaskItem[assemblyNames.Length];
+          
+          for(var i = 0; i != assemblyNames.Length; i++)
+          {
+            var originalItem = assemblyNames[i];
+            var assemblyName = new AssemblyName(originalItem.ItemSpec);
+            
+            var newItem = new TaskItem(originalItem);
+            parsedAssemblyNames[i] = newItem;
+            
+            newItem.SetMetadata("Name", assemblyName.Name ?? "");
+            newItem.SetMetadata("CultureName", assemblyName.CultureName ?? "");
+            newItem.SetMetadata("Version", assemblyName.Version.ToString());
+            newItem.SetMetadata("PublicKey", ByteArrayToHexString(assemblyName.GetPublicKey()) ?? "");
+            newItem.SetMetadata("PublicKeyToken", ByteArrayToHexString(assemblyName.GetPublicKeyToken()) ?? "");
+          }
+          
+          ParsedAssemblyNames = parsedAssemblyNames;
+        }
+        
+        static string ByteArrayToHexString(byte[] array)
+        {
+          if (array == null)
+            return null;
+          
+          if (array.Length == 0)
+            return "";
+          
+          var buffer = new StringBuilder(array.Length * 2);
+          for(var i = 0; i < array.Length; i++)
+          {
+            buffer.Append(array[i].ToString("x2", CultureInfo.InvariantCulture));
+          }
+          
+          return buffer.ToString();
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <UsingTask TaskName="ILAssemblyReference" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Assemblies ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <GeneratedCodeItems ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Reflection" />
+      <Using Namespace="Microsoft.Build.Framework" />
+      <Using Namespace="System.Globalization" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        var assemblies = Assemblies;
+        if (assemblies != null)
+        {
+          var generatedCodeItems = new Microsoft.Build.Framework.ITaskItem[assemblies.Length];
+          
+          for(var i = 0; i != assemblies.Length; i++)
+          {
+            var assembly = assemblies[i];
+            
+            var newItem = new TaskItem(assembly);
+            
+            generatedCodeItems[i] = newItem;
+            
+            newItem.SetMetadata("Code", GenerateCode(
+              assemblyName: assembly.GetMetadata("Name"),
+              alias: assembly.GetMetadata("Alias"),
+              hash: assembly.GetMetadata("Hash"),
+              culture: assembly.GetMetadata("Culture"),
+              publicKeyToken: assembly.GetMetadata("PublicKeyToken"),
+              publicKey: assembly.GetMetadata("PublicKey"),
+              version: assembly.GetMetadata("Version")
+            ));
+          }
+          
+          GeneratedCodeItems = generatedCodeItems;
+        }
+
+        static string GenerateCode(string assemblyName, string alias, string hash, string culture, string publicKeyToken, string publicKey, string version)
+        {
+            var sb = new StringBuilder();
+
+            sb.Append(".assembly extern ").Append(assemblyName);
+
+            if (!string.IsNullOrEmpty(alias))
+                sb.Append(" as ").Append(alias);
+
+            sb.AppendLine().Append('{');
+
+            TryAppendBytesDeclaration(sb, ".hash", hash);
+
+            if (!TryAppendBytesDeclaration(sb, ".publickey", publicKey))
+                TryAppendBytesDeclaration(sb, ".publickeytoken", publicKeyToken);
+
+            if (!string.IsNullOrEmpty(culture))
+                AppendQString(sb.AppendLine().Append("  .culture "), culture);
+
+            if (!string.IsNullOrEmpty(version) && Version.TryParse(version, out var ver))
+                AppendVersion(sb.AppendLine().Append("  .ver "), ver);
+
+            sb.AppendLine().Append('}');
+
+
+            return sb.ToString();
+        }
+        static void AppendVersion(StringBuilder sb, System.Version version)
+        {
+            var sw = new StringWriter(sb, System.Globalization.CultureInfo.InvariantCulture);
+
+            AppendVersionNumber(sw, version.Major);
+            sw.Write(':');
+            AppendVersionNumber(sw, version.Minor);
+            sw.Write(':');
+            AppendVersionNumber(sw, version.Build);
+            sw.Write(':');
+            AppendVersionNumber(sw, version.Revision);
+            
+            static void AppendVersionNumber(TextWriter writer, int value)
+            {
+              if (value == -1)
+                value = 0;
+                
+                writer.Write(value);
+            }
+        }
+        static bool TryAppendBytesDeclaration(StringBuilder sb, string name, string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return false;
+
+            sb.AppendLine().Append("  ").Append(name).Append(" = ");
+
+            AppendBytesFromHexString(sb, value);
+            return true;
+        }
+        static void AppendBytesFromHexString(StringBuilder sb, string hexString)
+        {
+            if (string.IsNullOrEmpty(hexString))
+                return;
+
+            sb.EnsureCapacity(sb.Length + hexString.Length + (hexString.Length / 2) + 1);
+
+            sb.Append('(');
+
+            for (var i = 0; i < hexString.Length; ++i)
+            {
+                if ((i & 1) == 0)
+                    sb.Append(' ');
+
+                sb.Append(char.ToUpperInvariant(hexString[i]));
+            }
+
+            sb.Append(' ').Append(')');
+        }
+        static void AppendQString(StringBuilder sb, string text)
+        {
+            sb.Append('"');
+            char[] escapeChars = ['\t', '\r', '\n', '\v', '\a', '\\', '"'];
+            var start = 0;
+        
+            int i;
+        
+            while ((i = text.IndexOfAny(escapeChars, start)) >= 0)
+            {
+                if (i != start)
+                    sb.Append(text, start, unchecked(i - start));
+        
+                var c = text[i];
+        
+                switch (c)
+                {
+                    case '\t':
+                        sb.Append('\\').Append('t');
+                        break;
+                    case '\n':
+                        sb.Append('\\').Append('n');
+                        break;
+                    default:
+                        AppendOctal(sb, c);
+                        break;
+                }
+        
+                start = unchecked(i + 1);
+            }
+        
+            if (unchecked((uint)start < (uint)text.Length))
+                sb.Append(text, start, unchecked(text.Length - start));
+        
+            sb.Append('"');
+        }
+        static void AppendOctal(StringBuilder sb, uint value)
+        {
+            var c = GetOctal(ref value);
+            var b = GetOctal(ref value);
+            var a = GetOctal(ref value);
+        
+            sb.Append('\\').Append(a).Append(b).Append(c);
+        
+            static char GetOctal(ref uint value)
+            {
+                var current = value;
+                var next = unchecked(current / 8);
+                var c = unchecked((char)(current - (next * 8) + '0'));
+                value = next;
+                return c;
+            }
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <UsingTask TaskName="GenerateIncludes" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Targets ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputCode ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Reflection" />
+      <Using Namespace="Microsoft.Build.Framework" />
+      <Using Namespace="System.Globalization" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        OutputCode = GenerateIncludes(Targets);
+        
+        static string GenerateIncludes(Microsoft.Build.Framework.ITaskItem[] targets)
+        {
+          if (targets == null || targets.Length == 0)
+            return "";
+          
+          var sb = new StringBuilder();
+          
+          for(var i = 0; i < targets.Length; i++)
+          {
+            if (i != 0)
+              sb.AppendLine();
+              
+            sb.Append("#include \"");
+            
+            var itemSpec = targets[i].ItemSpec;
+            
+            var start = 0;
+            int n;
+            
+            while((n = itemSpec.IndexOf('\\', start)) >= 0)
+            {
+              if (n != start)
+                sb.Append(itemSpec, start, unchecked(n - start));
+              
+              sb.Append('/');
+              
+              start = unchecked(n + 1);
+            }
+            
+            if (unchecked((uint)start != (uint)itemSpec.Length))
+              sb.Append(itemSpec, start, unchecked(itemSpec.Length - start));
+            
+            sb.Append('\"');
+            
+          }
+          
+          return sb.ToString();
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <UsingTask TaskName="GenerateILAssemblyDefinition" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <AssemblyName ParameterType="System.String" Required="true" />
+      <Culture ParameterType="System.String" Required="false" />
+      <PublicKey ParameterType="System.String" Required="false" />
+      <Version ParameterType="System.String" Required="true" />
+      <OutputCode ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Reflection" />
+      <Using Namespace="Microsoft.Build.Framework" />
+      <Using Namespace="System.Globalization" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        var sb = new StringBuilder();
+        
+        sb.Append(".assembly ").Append(AssemblyName).AppendLine().Append('{');
+        var culture = Culture;
+        
+        if (!string.IsNullOrEmpty(culture))
+           AppendQString(sb.AppendLine().Append("  .culture "), culture);
+          
+        TryAppendBytesDeclaration(sb, ".publickey", PublicKey);
+        
+        var versionString = Version;
+        
+        if (!string.IsNullOrEmpty(versionString) && System.Version.TryParse(versionString, out var version))
+          AppendVersion(sb.AppendLine().Append("  .ver "), version);
+          
+        sb.AppendLine().Append('}');
+        
+        OutputCode = sb.ToString();
+        
+        static string ByteArrayToHexString(byte[] array)
+        {
+          if (array == null)
+            return null;
+          
+          if (array.Length == 0)
+            return "";
+          
+          var buffer = new StringBuilder(array.Length * 2);
+          for(var i = 0; i < array.Length; i++)
+          {
+            buffer.Append(array[i].ToString("x2", CultureInfo.InvariantCulture));
+          }
+          
+          return buffer.ToString();
+        }
+        static void AppendVersion(StringBuilder sb, System.Version version)
+        {
+            var sw = new StringWriter(sb, System.Globalization.CultureInfo.InvariantCulture);
+
+            AppendVersionNumber(sw, version.Major);
+            sw.Write(':');
+            AppendVersionNumber(sw, version.Minor);
+            sw.Write(':');
+            AppendVersionNumber(sw, version.Build);
+            sw.Write(':');
+            AppendVersionNumber(sw, version.Revision);
+            
+            static void AppendVersionNumber(TextWriter writer, int value)
+            {
+              if (value == -1)
+                value = 0;
+                
+                writer.Write(value);
+            }
+        }
+        static bool TryAppendBytesDeclaration(StringBuilder sb, string name, string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return false;
+
+            sb.AppendLine().Append("  ").Append(name).Append(" = ");
+
+            AppendBytesFromHexString(sb, value);
+            return true;
+        }
+        static void AppendBytesFromHexString(StringBuilder sb, string hexString)
+        {
+            if (string.IsNullOrEmpty(hexString))
+                return;
+
+            sb.EnsureCapacity(sb.Length + hexString.Length + (hexString.Length / 2) + 1);
+
+            sb.Append('(');
+
+            for (var i = 0; i < hexString.Length; ++i)
+            {
+                if ((i & 1) == 0)
+                    sb.Append(' ');
+
+                sb.Append(char.ToUpperInvariant(hexString[i]));
+            }
+
+            sb.Append(' ').Append(')');
+        }
+        
+        static void AppendQString(StringBuilder sb, string text)
+        {
+            sb.Append('"');
+            char[] escapeChars = ['\t', '\r', '\n', '\v', '\a', '\\', '"'];
+            var start = 0;
+        
+            int i;
+        
+            while ((i = text.IndexOfAny(escapeChars, start)) >= 0)
+            {
+                if (i != start)
+                    sb.Append(text, start, unchecked(i - start));
+        
+                var c = text[i];
+        
+                switch (c)
+                {
+                    case '\t':
+                        sb.Append('\\').Append('t');
+                        break;
+                    case '\n':
+                        sb.Append('\\').Append('n');
+                        break;
+                    default:
+                        AppendOctal(sb, c);
+                        break;
+                }
+        
+                start = unchecked(i + 1);
+            }
+        
+            if (unchecked((uint)start < (uint)text.Length))
+                sb.Append(text, start, unchecked(text.Length - start));
+        
+            sb.Append('"');
+        }
+        static void AppendOctal(StringBuilder sb, uint value)
+        {
+            var c = GetOctal(ref value);
+            var b = GetOctal(ref value);
+            var a = GetOctal(ref value);
+        
+            sb.Append('\\').Append(a).Append(b).Append(c);
+        
+            static char GetOctal(ref uint value)
+            {
+                var current = value;
+                var next = unchecked(current / 8);
+                var c = unchecked((char)(current - (next * 8) + '0'));
+                value = next;
+                return c;
+            }
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
 </Project>
