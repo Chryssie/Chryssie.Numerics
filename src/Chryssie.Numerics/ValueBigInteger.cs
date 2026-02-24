@@ -373,7 +373,7 @@ internal unsafe struct ValueBigInteger
 			// Using deBruijn sequence, k=2, n=5 (2^5=32) : 0b_0000_0111_1100_0100_1010_1100_1101_1101u
 			ref MemoryMarshal.GetReference(Log2DeBruijn),
 			// uint|long -> IntPtr cast on 32-bit platforms does expensive overflow checks not needed here
-			unchecked((IntPtr)(int)((value * 0x07C4ACDDu) >> 27))
+			unchecked((nint)(int)((value * 0x07C4ACDDu) >> 27))
 		);
 	}
 

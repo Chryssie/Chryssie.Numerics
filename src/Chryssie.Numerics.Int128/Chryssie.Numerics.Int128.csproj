@@ -9,6 +9,10 @@
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Chryssie.Numerics" />
+  </ItemGroup>
+
   <!--<PropertyGroup>
     <IsBigEndian Condition="'$(Platform)' == 's390x'">true</IsBigEndian>
   </PropertyGroup>
@@ -26,10 +30,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Bcl.HashCode" VersionOverride="1.0.0" />
     <PackageReference Include="Microsoft.Bcl.Numerics" VersionOverride="8.0.0" />
-    <PackageReference Include="PolySharp">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
     <PackageReference Include="System.Memory" VersionOverride="4.5.0" />
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" VersionOverride="4.5.0" />
   </ItemGroup>

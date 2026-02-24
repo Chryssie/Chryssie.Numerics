@@ -37,7 +37,13 @@
     <RuntimeFeature Include="NumericIntPtr" ConstantName="NUMERIC_INTPTR" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))" />
     <RuntimeFeature Include="PortablePdb" ConstantName="PORTABLE_PDB" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netcoreapp2.1')) OR $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net471')) OR $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netstandard2.1'))" />
     <RuntimeFeature Include="UnmanagedSignatureCallingConvention" ConstantName="UNMANAGED_SIGNATURE_CALLING_CONVENTION" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net5.0'))" />
-    <RuntimeFeature Include="VirtualStaticsInInterfaces" ConstantName="VIRTUAL_STATICS_IN_INTERFACES" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))" />
+    <RuntimeFeature Include="PreviewVirtualStaticsInInterfaces" ConstantName="PREVIEW_VIRTUAL_STATICS_IN_INTERFACES" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))" />
+    <RuntimeFeature Include="VirtualStaticsInInterfaces" ConstantName="VIRTUAL_STATICS_IN_INTERFACES" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <DefineConstant Include="SUPPORTS_ARRAY_POOL" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netcoreapp1.0')) OR $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'netstandard2.1'))" />
+    <DefineConstant Include="SUPPORTS_GENERIC_MATH" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))" />
   </ItemGroup>
 
 </Project>
